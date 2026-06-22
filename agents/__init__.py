@@ -1,15 +1,13 @@
-from .worldview_agent import WorldviewAgent
-from .character_agent import CharacterAgent
-from .plot_agent import PlotAgent
+from .outline_agent import OutlineAgent
+from .chapter_agent import ChapterAgent
 from .writing_agent import WritingAgent
-from .quality_check_agent import QualityCheckAgent
+from .consistency_agent import ConsistencyAgent
 from .orchestrator_agent import OrchestratorAgent
 
 __all__ = [
-    "WorldviewAgent",
-    "CharacterAgent",
-    "PlotAgent",
+    "OutlineAgent",
+    "ChapterAgent",
     "WritingAgent",
-    "QualityCheckAgent",
+    "ConsistencyAgent",
     "OrchestratorAgent"
 ]

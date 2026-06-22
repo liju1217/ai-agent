@@ -13,9 +13,8 @@ class Settings(BaseSettings):
     MODEL_EMBEDDING: str = os.getenv("MODEL_EMBEDDING", "text-embedding-v2")
     
     DATA_DIR: str = os.path.abspath(os.getenv("DATA_DIR", "./data"))
-    CHROMA_DB_PATH: str = os.path.abspath(os.getenv("CHROMA_DB_PATH", "./data/chroma_db"))
     PROJECTS_DIR: str = os.path.abspath(os.getenv("PROJECTS_DIR", "./data/projects"))
-    VERSIONS_DIR: str = os.path.abspath(os.getenv("VERSIONS_DIR", "./data/versions"))
+    MEMORIES_DIR: str = os.path.abspath(os.getenv("MEMORIES_DIR", "./data/memories"))
     
     class Config:
         env_file = ".env"

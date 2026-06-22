@@ -1,65 +1,74 @@
-import os
-from typing import Optional, List, Dict, Any
-from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, SystemMessage
-from langchain_core.embeddings import Embeddings
+import dashscope
 from config import settings
+import time
 
-try:
-    from langchain_community.chat_models.tongyi import ChatTongyi
-    from langchain_community.embeddings.tongyi import TongyiEmbeddings
-except ImportError:
-    print("正在安装所需的依赖...")
-    import subprocess
-    import sys
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "langchain-community"])
-    from langchain_community.chat_models.tongyi import ChatTongyi
-    from langchain_community.embeddings.tongyi import TongyiEmbeddings
-
+def retry_api_call(func):
+    def wrapper(*args, **kwargs):
+        max_retries = 3
+        for i in range(max_retries):
+            try:
+                return func(*args, **kwargs)
+            except Exception as e:
+                if i == max_retries - 1:
+                    raise e
+                print(f"API调用遇到网络或SSL错误: {e}，正在进行第 {i+1} 次重试...")
+                time.sleep(3)
+    return wrapper
 
 class LLMFactory:
-    _reasoning_llm = None
-    _writing_llm = None
-    _long_context_llm = None
-    _embeddings = None
+    def __init__(self):
+        dashscope.api_key = settings.DASHSCOPE_API_KEY
     
-    @classmethod
-    def get_reasoning_llm(cls, temperature: float = 0.7):
-        if cls._reasoning_llm is None:
-            cls._reasoning_llm = ChatTongyi(
-                model=settings.MODEL_REASONING,
-                temperature=temperature,
-                api_key=settings.DASHSCOPE_API_KEY,
-                max_tokens=4000
-            )
-        return cls._reasoning_llm
+    @retry_api_call
+    def call_reasoning(self, prompt: str, system_prompt: str = None) -> str:
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+        
+        response = dashscope.Generation.call(
+            model=settings.MODEL_REASONING,
+            messages=messages,
+            result_format='message'
+        )
+        
+        if response.status_code == 200:
+            return response.output.choices[0].message.content
+        else:
+            raise Exception(f"LLM调用失败: {response}")
     
-    @classmethod
-    def get_writing_llm(cls, temperature: float = 0.8):
-        if cls._writing_llm is None:
-            cls._writing_llm = ChatTongyi(
-                model=settings.MODEL_WRITING,
-                temperature=temperature,
-                api_key=settings.DASHSCOPE_API_KEY,
-                max_tokens=8000
-            )
-        return cls._writing_llm
+    @retry_api_call
+    def call_writing(self, prompt: str, system_prompt: str = None) -> str:
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+        
+        response = dashscope.Generation.call(
+            model=settings.MODEL_WRITING,
+            messages=messages,
+            result_format='message'
+        )
+        
+        if response.status_code == 200:
+            return response.output.choices[0].message.content
+        else:
+            raise Exception(f"LLM调用失败: {response}")
     
-    @classmethod
-    def get_long_context_llm(cls, temperature: float = 0.6):
-        if cls._long_context_llm is None:
-            cls._long_context_llm = ChatTongyi(
-                model=settings.MODEL_LONG_CONTEXT,
-                temperature=temperature,
-                api_key=settings.DASHSCOPE_API_KEY,
-                max_tokens=30000
-            )
-        return cls._long_context_llm
-    
-    @classmethod
-    def get_embeddings(cls) -> Embeddings:
-        if cls._embeddings is None:
-            cls._embeddings = TongyiEmbeddings(
-                model=settings.MODEL_EMBEDDING,
-                api_key=settings.DASHSCOPE_API_KEY
-            )
-        return cls._embeddings
+    @retry_api_call
+    def call_long_context(self, prompt: str, system_prompt: str = None) -> str:
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+        
+        response = dashscope.Generation.call(
+            model=settings.MODEL_LONG_CONTEXT,
+            messages=messages,
+            result_format='message'
+        )
+        
+        if response.status_code == 200:
+            return response.output.choices[0].message.content
+        else:
+            raise Exception(f"LLM调用失败: {response}")

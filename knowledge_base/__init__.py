@@ -1,4 +1,4 @@
-from .vector_store import NovelKnowledgeBase
 from .project_manager import ProjectManager
+from .memory_manager import MemoryManager
 
-__all__ = ["NovelKnowledgeBase", "ProjectManager"]
+__all__ = ["ProjectManager", "MemoryManager"]

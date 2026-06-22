@@ -1,148 +1,145 @@
-# 📚 AI小说创作助手
+# Novel Writing Agent v2
 
-基于阿里云DashScope & LangGraph的进阶级多Agent小说创作系统。
+一个基于 Streamlit 和多 Agent 编排的半自动长篇小说创作工作台。
 
-## ✨ 功能特性
+项目目标不是完全无人值守地“自动完本”，而是帮助作者完成长篇创作中的高频流程：分卷大纲、章节规划、正文生成、一致性检查、动态记忆、人工审核和单章重写。
 
-### 🤖 多Agent协作系统
-- **总控Agent** - 协调整个创作流程
-- **世界观Agent** - 构建完整世界观设定
-- **人物Agent** - 创作立体人物设定
-- **情节Agent** - 生成三级情节大纲
-- **写作Agent** - 创作小说正文
-- **质检Agent** - 质量检查与一致性验证
+## 核心能力
 
-### 🧠 防止灾难性遗忘
-- **向量知识库** - 使用Chroma存储所有设定
-- **一致性检查** - 实时验证设定一致性
-- **版本管理** - 完整的版本控制
+- 分卷大纲生成：根据主题、世界观、人物设定生成卷级结构和章节梗概。
+- 单章创作：生成下一章或指定章节的待审草稿。
+- 三章连写：连续生成三章，并在写下一章时读取前一章草稿和草稿记忆，增强剧情连贯性。
+- 待审批次：新生成内容先进入 `review_batches`，审核通过后才晋升为正式章节。
+- 草稿记忆：草稿阶段提取的记忆先暂存，审核通过后再写入正式记忆库。
+- 软门禁：一致性检查按 `critical / warning / note` 分级；严重问题默认建议修订，但允许强制通过。
+- 单章重写：审核按三章一组，重写按单章执行；重写前会把上一版草稿备份到 `draft_history`。
+- 本地持久化：项目、章节、记忆和导出文件保存在本地 `data/` 目录。
 
-### 👤 Human-in-the-Loop
-- **人工审核** - 可介入审核
-- **反馈迭代** - 根据人类反馈修改
-- **分支管理** - 支持多分支创作
+## Agent 架构
 
-## 🚀 快速开始
+```text
+OutlineAgent
+  负责生成分卷大纲、核心冲突和章节梗概。
 
-### 1. 安装依赖
+ChapterAgent
+  负责把章节梗概扩展成详细章节计划。
+
+WritingAgent
+  负责根据章节计划、前文、记忆和知识库生成正文。
+
+ConsistencyAgent
+  负责一致性检查、章节摘要和记忆提取。
+
+OrchestratorAgent
+  负责串联大纲、写作、检查、草稿批次、重写和审核晋升。
+```
+
+## 创作流程
+
+1. 新建小说项目。
+2. 填写世界观、整体大纲、主要人物等知识库设定。
+3. 生成第一卷或后续分卷大纲。
+4. 选择“写新章节”或“批量创作三章”。
+5. 系统生成待审草稿，并产出：
+   - 正文
+   - 章节摘要
+   - 一致性检查报告
+   - 修改建议
+   - 草稿记忆
+6. 作者在待审批次中审核内容。
+7. 如有问题，按单章重写。
+8. 审核通过或强制通过后，章节晋升到正式章节，草稿记忆晋升到正式记忆库。
+
+## 项目结构
+
+```text
+novel_writing_agent_v2/
+├── agents/
+│   ├── outline_agent.py
+│   ├── chapter_agent.py
+│   ├── writing_agent.py
+│   ├── consistency_agent.py
+│   └── orchestrator_agent.py
+├── knowledge_base/
+│   ├── project_manager.py
+│   └── memory_manager.py
+├── utils/
+│   └── llm_factory.py
+├── .streamlit/
+│   └── config.toml
+├── app.py
+├── config.py
+├── requirements.txt
+├── .env.example
+└── README.md
+```
+
+## 安装
+
+建议使用 Python 3.10+。
 
 ```bash
-cd novel_agent
 pip install -r requirements.txt
 ```
 
-### 2. 配置环境变量
+## 配置
 
-复制 `.env.example` 为 `.env`，并填入你的阿里云DashScope API密钥：
+复制环境变量示例文件：
 
 ```bash
 cp .env.example .env
 ```
 
-编辑 `.env` 文件：
+填写 DashScope API Key：
 
-```
-DASHSCOPE_API_KEY=你的API密钥
+```env
+DASHSCOPE_API_KEY=your_dashscope_api_key
 ```
 
-### 3. 运行系统
+可选模型配置：
+
+```env
+MODEL_REASONING=qwen2-72b-instruct
+MODEL_WRITING=qwen2-57b-a14b
+MODEL_LONG_CONTEXT=qwen-long
+MODEL_EMBEDDING=text-embedding-v2
+```
+
+注意：`.env` 包含密钥，不应提交到 Git。仓库中的 `.gitignore` 已排除 `.env`。
+
+## 运行
 
 ```bash
 streamlit run app.py
 ```
 
-然后在浏览器中打开显示的URL（通常是 http://localhost:8501）
+默认访问地址通常是：
 
-## 📁 项目结构
-
-```
-novel_agent/
-├── agents/
-│   ├── __init__.py
-│   ├── worldview_agent.py      # 世界观设定Agent
-│   ├── character_agent.py    # 人物设定Agent
-│   ├── plot_agent.py        # 情节规划Agent
-│   ├── writing_agent.py       # 写作Agent
-│   ├── quality_check_agent.py # 质量检查Agent
-│   └── orchestrator_agent.py  # 总控Agent
-├── knowledge_base/
-│   ├── __init__.py
-│   ├── vector_store.py      # 向量存储
-│   └── project_manager.py    # 项目管理
-├── utils/
-│   ├── __init__.py
-│   └── llm_factory.py       # LLM工厂
-├── data/
-│   ├── projects/             # 项目数据
-│   ├── chroma_db/          # Chroma向量数据库
-│   └── versions/           # 版本数据
-├── app.py                   # Streamlit应用主文件
-├── workflow.py               # LangGraph工作流
-├── config.py                 # 配置文件
-├── requirements.txt          # 依赖
-└── README.md
+```text
+http://localhost:8501
 ```
 
-## 🎯 使用指南
+## 数据说明
 
-### 创建项目
+运行时数据默认写入本地 `data/` 目录：
 
-1. 点击侧边栏「新建项目」
-2. 填写项目名称和描述
-3. 点击创建
+- `data/projects/`：项目、正式章节、待审批次、审核记录。
+- `data/memories/`：正式记忆库。
+- `data/exports/`：审核通过后的章节和大纲导出。
 
-### 创作流程
+这些内容属于本地创作数据，默认不会提交到 Git。
 
-1. **设定世界观**
-   - 描述想要的世界观
-   - AI自动生成完整设定
+## 当前状态
 
-2. **创建人物**
-   - 描述人物特点
-   - 生成立体人物设定
+已实现第一版半自动长篇创作闭环：
 
-3. **规划情节**
-   - 描述故事主题
-   - 生成三级大纲
+- 旧章节自动视为 `approved`。
+- 新章节进入 `review_batches`。
+- 三章连写读取批次内草稿记忆。
+- 审核通过后晋升正式章节和正式记忆。
+- 支持单章草稿重写与 `draft_history` 备份。
+- 支持软门禁和强制通过。
 
-4. **开始写作**
-   - 按大纲创作章节
-   - 支持续写和润色
+## 许可证
 
-5. **质量检查**
-   - AI自动检查
-   - 支持人工审核
-
-## 🤖 技术栈
-
-- **LangGraph 0.2+ - 多Agent框架
-- **LangChain** - LLM应用框架
-- **Chroma** - 向量数据库
-- **Streamlit** - Web界面
-- **阿里云DashScope** - LLM API
-  - qwen2-72b-instruct (推理规划)
-  - qwen2-57b-a14b (写作润色)
-  - qwen-long (长文本)
-  - text-embedding-v2 (向量)
-
-## 📝 注意事项
-
-1. 确保API密钥请妥善保管
-2. 首次运行会自动创建data目录
-3. 所有项目数据存储在本地
-4. 建议定期保存版本
-
-## 🆘 常见问题
-
-### API连接失败？
-- 检查API密钥是否正确
-- 检查网络连接
-- 确认账户是否有额度
-
-### Chroma数据库问题？
-- 删除data/chroma_db目录
-- 重启应用会自动重建
-
-## 📄 许可证
-
-本项目仅供学习和研究使用。
+本项目仅供学习、研究和个人创作工作流实验使用。
